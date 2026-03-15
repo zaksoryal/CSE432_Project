@@ -1,25 +1,17 @@
-"""
-Classification evaluation metrics — all from scratch with NumPy.
-
-Supports binary and multi-class targets via the 'macro' and 'weighted'
-averaging strategies.
-"""
+# classification metrics: supports binary and multi-class
+# averaging options: 'macro' (equal weight per class) or 'weighted' (by class size)
 
 import numpy as np
 
 
 def accuracy_score(y_true, y_pred):
-    """Fraction of correctly classified samples."""
     y_true = np.array(y_true)
     y_pred = np.array(y_pred)
     return np.mean(y_true == y_pred)
 
 
 def confusion_matrix(y_true, y_pred, labels=None):
-    """
-    Compute the confusion matrix C where C[i, j] is the number of samples
-    with true label i predicted as label j.
-    """
+    # C[i, j] = number of samples with true label i predicted as j
     y_true = np.array(y_true)
     y_pred = np.array(y_pred)
     if labels is None:
@@ -35,17 +27,17 @@ def confusion_matrix(y_true, y_pred, labels=None):
 
 
 def _per_class_precision_recall_f1(y_true, y_pred, labels):
-    """Return arrays of per-class precision, recall, f1, and support."""
+    # helper that crunches precision, recall, f1, and support per class
     cm, _ = confusion_matrix(y_true, y_pred, labels=labels)
     n = len(labels)
     precision = np.zeros(n)
     recall = np.zeros(n)
     f1 = np.zeros(n)
-    support = cm.sum(axis=1)           # row sums = true counts per class
+    support = cm.sum(axis=1)  # how many true samples per class
     for i in range(n):
         tp = cm[i, i]
-        fp = cm[:, i].sum() - tp      # predicted as i but not i
-        fn = cm[i, :].sum() - tp      # actually i but predicted as other
+        fp = cm[:, i].sum() - tp  # predicted as i but actually something else
+        fn = cm[i, :].sum() - tp  # actually i but predicted as something else
         precision[i] = tp / (tp + fp) if (tp + fp) > 0 else 0.0
         recall[i]    = tp / (tp + fn) if (tp + fn) > 0 else 0.0
         denom = precision[i] + recall[i]
@@ -54,13 +46,7 @@ def _per_class_precision_recall_f1(y_true, y_pred, labels):
 
 
 def precision_score(y_true, y_pred, average="macro", labels=None):
-    """
-    Precision for multi-class classification.
-
-    average : 'macro' (unweighted mean across classes)
-              'weighted' (mean weighted by class support)
-              'per_class' (returns array)
-    """
+    # average: 'macro' = unweighted mean, 'weighted' = weighted by support, 'per_class' = array
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     if labels is None:
         labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
@@ -74,7 +60,7 @@ def precision_score(y_true, y_pred, average="macro", labels=None):
 
 
 def recall_score(y_true, y_pred, average="macro", labels=None):
-    """Recall for multi-class classification. Same averaging options as precision_score."""
+    # same averaging options as precision_score
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     if labels is None:
         labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
@@ -88,7 +74,7 @@ def recall_score(y_true, y_pred, average="macro", labels=None):
 
 
 def f1_score(y_true, y_pred, average="macro", labels=None):
-    """F1 score for multi-class classification. Same averaging options as precision_score."""
+    # same averaging options as precision_score
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     if labels is None:
         labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
@@ -102,9 +88,7 @@ def f1_score(y_true, y_pred, average="macro", labels=None):
 
 
 def classification_report(y_true, y_pred, target_names=None):
-    """
-    Build a text summary of per-class and averaged metrics.
-    """
+    # prints a sklearn-style report with per-class and averaged metrics
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
     prec, rec, f1, support = _per_class_precision_recall_f1(y_true, y_pred, labels)
@@ -136,9 +120,7 @@ def classification_report(y_true, y_pred, target_names=None):
 
 
 def k_fold_cv(model, X, y, k=5, random_state=None, stratify=True):
-    """
-    Stratified (or regular) k-fold cross-validation.
-    """
+    # k-fold cross-validation, stratified by default to keep class proportions per fold
     import copy
 
     X = np.array(X, dtype=float)
@@ -147,7 +129,7 @@ def k_fold_cv(model, X, y, k=5, random_state=None, stratify=True):
     rng = np.random.default_rng(random_state)
 
     if stratify:
-        # Build fold indices preserving class proportions
+        # distribute each class evenly across folds
         classes = np.unique(y)
         fold_indices = [[] for _ in range(k)]
         for cls in classes:

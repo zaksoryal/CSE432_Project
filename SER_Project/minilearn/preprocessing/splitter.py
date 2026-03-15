@@ -1,20 +1,13 @@
-"""
-train_test_split — randomly partition arrays into train and test subsets.
-
-Mirrors the scikit-learn signature for the common use case:
-    X_train, X_test, y_train, y_test = train_test_split(X, y,
-                                                         test_size=0.2,
-                                                         random_state=42,
-                                                         stratify=y)
-"""
+# train_test_split — same signature as sklearn's version:
+#   X_train, X_test, y_train, y_test = train_test_split(X, y,
+#                                                        test_size=0.2,
+#                                                        random_state=42,
+#                                                        stratify=y)
 
 import numpy as np
 
 
 def train_test_split(*arrays, test_size=0.2, random_state=None, stratify=None):
-    """
-    Split one or more arrays into random train and test subsets
-    """
     if not arrays:
         raise ValueError("At least one array is required.")
 
@@ -26,7 +19,7 @@ def train_test_split(*arrays, test_size=0.2, random_state=None, stratify=None):
     rng = np.random.default_rng(random_state)
 
     if stratify is not None:
-        # Stratified split: sample each class proportionally
+        # sample each class proportionally so the split doesn't skew class distribution
         labels = np.array(stratify)
         classes = np.unique(labels)
         train_idx, test_idx = [], []
