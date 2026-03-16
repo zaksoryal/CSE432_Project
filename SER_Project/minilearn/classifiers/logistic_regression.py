@@ -19,10 +19,10 @@ class LogisticRegression:
     # verbose: print loss every 100 iters
     #
     # after fitting:
-    #   classes_       — unique labels seen during fit
-    #   coef_          — weight matrix, one row per OvR classifier
-    #   intercept_     — bias per classifier
-    #   loss_history_  — mean loss across classifiers per iteration
+    #   classes_       - unique labels seen during fit
+    #   coef_          - weight matrix, one row per OvR classifier
+    #   intercept_     - bias per classifier
+    #   loss_history_  - mean loss across classifiers per iteration
 
     def __init__(
         self,
@@ -115,7 +115,7 @@ class LogisticRegression:
         return self
 
     def predict_proba(self, X):
-        # raw sigmoid scores — rows don't sum to 1 (it's OvR not softmax)
+        # raw sigmoid scores - rows don't sum to 1 (it's OvR not softmax)
         if self.coef_ is None:
             raise RuntimeError("Call fit() before predict_proba().")
         X = np.array(X, dtype=float)

@@ -1,7 +1,7 @@
-# SER Project — Speech Emotion Recognition with MiniLearn
+# SER Project - Speech Emotion Recognition with MiniLearn
 
 A complete Speech Emotion Recognition system built on the RAVDESS dataset,
-featuring **MiniLearn** — a from-scratch mini scikit-learn library.
+featuring **MiniLearn** - a from-scratch mini scikit-learn library.
 
 ## Quick Start
 
@@ -41,7 +41,7 @@ SER_Project/
 
 ## Dataset
 
-RAVDESS Audio-Only — 2,452 files (1,440 speech + 1,012 song) from 24 actors,
+RAVDESS Audio-Only - 2,452 files (1,440 speech + 1,012 song) from 24 actors,
 8 emotions: neutral, calm, happy, sad, angry, fearful, disgust, surprised.
 
 Source: https://zenodo.org/records/1188976

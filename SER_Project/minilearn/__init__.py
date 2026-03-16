@@ -1,10 +1,10 @@
-# MiniLearn — a mini sklearn built from scratch for the CSE 432/532 SER project
+# MiniLearn - a mini sklearn built from scratch for the CSE 432/532 SER project
 #
 # subpackages:
-#   minilearn.preprocessing   — StandardScaler, train_test_split
-#   minilearn.metrics         — regression and classification metrics, k-fold CV
-#   minilearn.regression      — LinearRegression (normal equations + gradient descent)
-#   minilearn.classifiers     — LogisticRegression (more coming)
+#   minilearn.preprocessing   - StandardScaler, train_test_split
+#   minilearn.metrics         - regression and classification metrics, k-fold CV
+#   minilearn.regression      - LinearRegression (normal equations + gradient descent)
+#   minilearn.classifiers     - LogisticRegression (more coming)
 #
 # quick imports:
 #   from minilearn.preprocessing import StandardScaler, train_test_split

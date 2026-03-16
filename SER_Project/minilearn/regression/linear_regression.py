@@ -9,9 +9,9 @@ class LinearRegression:
     # fit_intercept: adds a bias term (almost always want this on)
     #
     # after fitting:
-    #   coef_         — weights (excludes intercept)
-    #   intercept_    — the bias
-    #   loss_history_ — MSE per step (gradient descent only)
+    #   coef_         - weights (excludes intercept)
+    #   intercept_    - the bias
+    #   loss_history_ - MSE per step (gradient descent only)
 
     def __init__(
         self,
@@ -60,7 +60,7 @@ class LinearRegression:
         return self
 
     def _fit_normal(self, X, y):
-        # using lstsq instead of explicit inversion — handles near-singular cases better
+        # using lstsq instead of explicit inversion - handles near-singular cases better
         self._weights, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
 
     def _fit_gradient_descent(self, X, y):
