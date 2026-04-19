@@ -8,5 +8,6 @@ from .logistic_regression import LogisticRegression
 from .knn import KNN
 from .naive_bayes import GaussianNaiveBayes
 from .svm import SVM
+from .decision_tree import DecisionTree
 
-__all__ = ["LogisticRegression", "KNN", "GaussianNaiveBayes", "SVM"]
+__all__ = ["LogisticRegression", "KNN", "GaussianNaiveBayes", "SVM", "DecisionTree"]

@@ -9,7 +9,8 @@
       "Bash(.venv/Scripts/python -m jupyter nbconvert --to notebook --execute --inplace \"SER_Project/notebooks/week6_regression.ipynb\" --ExecutePreprocessor.timeout=120)",
       "Bash(.venv/Scripts/python -m nbconvert --to notebook --execute --inplace \"SER_Project/notebooks/week6_regression.ipynb\" --ExecutePreprocessor.timeout=120)",
       "Bash(.venv/Scripts/pip install nbconvert -q)",
-      "Bash(.venv/Scripts/python -m nbconvert --to notebook --execute --inplace \"SER_Project/notebooks/week6_regression.ipynb\" --ExecutePreprocessor.timeout=180)"
+      "Bash(.venv/Scripts/python -m nbconvert --to notebook --execute --inplace \"SER_Project/notebooks/week6_regression.ipynb\" --ExecutePreprocessor.timeout=180)",
+      "Bash(.venv/Scripts/python -c ' *)"
     ]
   }
 }
