@@ -112,37 +112,53 @@ class DecisionTree:
         parent_imp     = self._impurity(y)
 
         for feat in feat_indices:
-            values = X[:, feat]
-            # candidate thresholds: midpoints between sorted unique values
-            uniq = np.unique(values)
-            if len(uniq) < 2:
+            sx = X[:, feat]
+            sort_idx = np.argsort(sx, kind='stable')
+            sx = sx[sort_idx]
+            sy = y[sort_idx]
+
+            # valid split positions: indices i where sx[i] != sx[i+1]
+            split_pos = np.where(sx[:-1] != sx[1:])[0]
+            if len(split_pos) == 0:
                 continue
-            thresholds = (uniq[:-1] + uniq[1:]) / 2.0
 
-            for thr in thresholds:
-                left_mask  = values <= thr
-                right_mask = ~left_mask
+            # cumulative class counts via one-hot (vectorised — no threshold loop)
+            Y_oh = np.zeros((n_samples, self.n_classes_), dtype=np.float64)
+            Y_oh[np.arange(n_samples), sy] = 1.0
+            cum = np.cumsum(Y_oh, axis=0)
 
-                n_left  = left_mask.sum()
-                n_right = right_mask.sum()
+            lc = cum[split_pos]           # (n_splits, K) — left class counts
+            rc = cum[-1] - lc             # right class counts
+            nl = (split_pos + 1).astype(np.float64)          # (n_splits,)
+            nr = (n_samples - split_pos - 1).astype(np.float64)
 
-                if n_left < self.min_samples_leaf or n_right < self.min_samples_leaf:
-                    continue
+            # enforce min_samples_leaf
+            valid = (nl >= self.min_samples_leaf) & (nr >= self.min_samples_leaf)
+            if not np.any(valid):
+                continue
 
-                y_left  = y[left_mask]
-                y_right = y[right_mask]
+            lc, rc, nl, nr = lc[valid], rc[valid], nl[valid], nr[valid]
+            vp = split_pos[valid]
 
-                weighted_imp = (
-                    n_left  * self._impurity(y_left) +
-                    n_right * self._impurity(y_right)
-                ) / n_samples
+            if self.criterion == 'gini':
+                lp = lc / nl[:, None]
+                rp = rc / nr[:, None]
+                l_imp = 1.0 - np.sum(lp ** 2, axis=1)
+                r_imp = 1.0 - np.sum(rp ** 2, axis=1)
+            else:  # entropy
+                lp = lc / nl[:, None]
+                rp = rc / nr[:, None]
+                l_imp = -np.sum(np.where(lp > 0, lp * np.log2(np.where(lp > 0, lp, 1.0)), 0.0), axis=1)
+                r_imp = -np.sum(np.where(rp > 0, rp * np.log2(np.where(rp > 0, rp, 1.0)), 0.0), axis=1)
 
-                gain = parent_imp - weighted_imp
+            gains = parent_imp - (nl * l_imp + nr * r_imp) / n_samples
+            best_i = int(np.argmax(gains))
 
-                if gain > best_gain:
-                    best_gain      = gain
-                    best_feature   = feat
-                    best_threshold = thr
+            if gains[best_i] > best_gain:
+                best_gain      = gains[best_i]
+                best_feature   = feat
+                pos            = vp[best_i]
+                best_threshold = (sx[pos] + sx[pos + 1]) / 2.0
 
         return best_feature, best_threshold, best_gain
 
