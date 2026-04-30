@@ -2,14 +2,17 @@
 #
 # subpackages:
 #   minilearn.preprocessing   - StandardScaler, train_test_split
-#   minilearn.metrics         - regression and classification metrics, k-fold CV
+#   minilearn.metrics         - regression, classification, and clustering metrics
 #   minilearn.regression      - LinearRegression (normal equations + gradient descent)
-#   minilearn.classifiers     - LogisticRegression (more coming)
+#   minilearn.classifiers     - LogisticRegression, KNN, GaussianNaiveBayes, SVM, DecisionTree
+#   minilearn.clustering      - KMeans (k-means++ init, multiple restarts)
+#   minilearn.decomposition   - PCA (eigendecomposition)
 #
 # quick imports:
 #   from minilearn.preprocessing import StandardScaler, train_test_split
-#   from minilearn.regression import LinearRegression
-#   from minilearn.classifiers import LogisticRegression
-#   from minilearn.metrics import r2_score, accuracy_score, k_fold_cv
+#   from minilearn.classifiers import LogisticRegression, KNN
+#   from minilearn.clustering import KMeans
+#   from minilearn.decomposition import PCA
+#   from minilearn.metrics import accuracy_score, adjusted_rand_score, k_fold_cv
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

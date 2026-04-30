@@ -1,8 +1,8 @@
 """
 minilearn.metrics
 =================
-Evaluation metrics for regression and classification, implemented from
-scratch using only NumPy.
+Evaluation metrics for regression, classification, and clustering,
+implemented from scratch using only NumPy.
 """
 
 from .regression import mean_squared_error, root_mean_squared_error, mean_absolute_error, r2_score
@@ -15,6 +15,7 @@ from .classification import (
     classification_report,
     k_fold_cv,
 )
+from .clustering import adjusted_rand_score, normalized_mutual_info_score, purity_score
 
 __all__ = [
     # Regression
@@ -30,4 +31,8 @@ __all__ = [
     "confusion_matrix",
     "classification_report",
     "k_fold_cv",
+    # Clustering
+    "adjusted_rand_score",
+    "normalized_mutual_info_score",
+    "purity_score",
 ]
