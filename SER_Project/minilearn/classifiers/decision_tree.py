@@ -1,13 +1,3 @@
-# CART decision tree classifier (Classification and Regression Trees)
-#
-# splitting criterion: Gini impurity (default) or entropy
-# stopping conditions: max_depth, min_samples_split, min_samples_leaf
-# multi-class: natively supported — leaf stores the majority class
-#
-# why CART instead of ID3/C4.5?
-#   CART uses binary splits (one threshold per feature) and works with
-#   continuous features directly, which suits our MFCC-based feature vectors.
-
 import numpy as np
 
 
@@ -17,11 +7,11 @@ class _Node:
     )
 
     def __init__(self):
-        self.feature   = None   # feature index (None for leaf)
-        self.threshold = None   # split threshold (None for leaf)
-        self.left      = None   # left child  (x <= threshold)
-        self.right     = None   # right child (x >  threshold)
-        self.value     = None   # majority class label (set only for leaves)
+        self.feature   = None
+        self.threshold = None
+        self.left      = None
+        self.right     = None
+        self.value     = None
         self.n_samples = 0
         self.impurity  = 0.0
 
@@ -36,17 +26,6 @@ class DecisionTree:
         max_features=None,
         random_state=None,
     ):
-        """
-        Parameters
-        ----------
-        criterion        : 'gini' or 'entropy'
-        max_depth        : maximum tree depth (None = grow until pure / min_samples)
-        min_samples_split: minimum samples required to attempt a split
-        min_samples_leaf : minimum samples required in each child after a split
-        max_features     : number of features to consider at each split
-                           (int, float fraction, 'sqrt', 'log2', or None = all)
-        random_state     : seed for feature sub-sampling reproducibility
-        """
         self.criterion         = criterion
         self.max_depth         = max_depth
         self.min_samples_split = min_samples_split
@@ -54,35 +33,26 @@ class DecisionTree:
         self.max_features      = max_features
         self.random_state      = random_state
 
-        self.root_       = None
-        self.n_features_ = None
-        self.classes_    = None
-        self.n_classes_  = None
-        self.feature_importances_ = None
+    def _class_probs(self, y):
+        counts = np.bincount(y, minlength=self.n_classes_)
+        return counts / len(y)
 
-    # ------------------------------------------------------------------
-    # impurity measures
-    # ------------------------------------------------------------------
     def _gini(self, y):
         if len(y) == 0:
             return 0.0
-        counts = np.bincount(y, minlength=self.n_classes_)
-        probs  = counts / len(y)
+        probs = self._class_probs(y)
         return 1.0 - np.sum(probs ** 2)
 
     def _entropy(self, y):
         if len(y) == 0:
             return 0.0
-        counts = np.bincount(y, minlength=self.n_classes_)
-        probs  = counts[counts > 0] / len(y)
+        probs = self._class_probs(y)
+        probs = probs[probs > 0]
         return -np.sum(probs * np.log2(probs))
 
     def _impurity(self, y):
         return self._gini(y) if self.criterion == 'gini' else self._entropy(y)
 
-    # ------------------------------------------------------------------
-    # split search
-    # ------------------------------------------------------------------
     def _n_features_to_try(self, n_total):
         mf = self.max_features
         if mf is None:
@@ -113,11 +83,10 @@ class DecisionTree:
 
         for feat in feat_indices:
             sx = X[:, feat]
-            sort_idx = np.argsort(sx, kind='stable')
+            sort_idx = np.argsort(sx)
             sx = sx[sort_idx]
             sy = y[sort_idx]
 
-            # valid split positions: indices i where sx[i] != sx[i+1]
             split_pos = np.where(sx[:-1] != sx[1:])[0]
             if len(split_pos) == 0:
                 continue
@@ -127,9 +96,9 @@ class DecisionTree:
             Y_oh[np.arange(n_samples), sy] = 1.0
             cum = np.cumsum(Y_oh, axis=0)
 
-            lc = cum[split_pos]           # (n_splits, K) — left class counts
-            rc = cum[-1] - lc             # right class counts
-            nl = (split_pos + 1).astype(np.float64)          # (n_splits,)
+            lc = cum[split_pos]
+            rc = cum[-1] - lc
+            nl = (split_pos + 1).astype(np.float64)
             nr = (n_samples - split_pos - 1).astype(np.float64)
 
             # enforce min_samples_leaf
@@ -140,14 +109,13 @@ class DecisionTree:
             lc, rc, nl, nr = lc[valid], rc[valid], nl[valid], nr[valid]
             vp = split_pos[valid]
 
+            lp = lc / nl[:, None]
+            rp = rc / nr[:, None]
+
             if self.criterion == 'gini':
-                lp = lc / nl[:, None]
-                rp = rc / nr[:, None]
                 l_imp = 1.0 - np.sum(lp ** 2, axis=1)
                 r_imp = 1.0 - np.sum(rp ** 2, axis=1)
-            else:  # entropy
-                lp = lc / nl[:, None]
-                rp = rc / nr[:, None]
+            else:
                 l_imp = -np.sum(np.where(lp > 0, lp * np.log2(np.where(lp > 0, lp, 1.0)), 0.0), axis=1)
                 r_imp = -np.sum(np.where(rp > 0, rp * np.log2(np.where(rp > 0, rp, 1.0)), 0.0), axis=1)
 
@@ -162,9 +130,6 @@ class DecisionTree:
 
         return best_feature, best_threshold, best_gain
 
-    # ------------------------------------------------------------------
-    # tree building
-    # ------------------------------------------------------------------
     def _leaf_value(self, y):
         counts = np.bincount(y, minlength=self.n_classes_)
         return self.classes_[np.argmax(counts)]
@@ -174,7 +139,6 @@ class DecisionTree:
         node.n_samples = len(y)
         node.impurity  = self._impurity(y)
 
-        # leaf conditions
         if (
             (self.max_depth is not None and depth >= self.max_depth) or
             len(y) < self.min_samples_split or
@@ -203,9 +167,6 @@ class DecisionTree:
 
         return node
 
-    # ------------------------------------------------------------------
-    # public API
-    # ------------------------------------------------------------------
     def fit(self, X, y):
         X = np.array(X, dtype=float)
         y = np.array(y)
@@ -214,15 +175,13 @@ class DecisionTree:
         self.n_features_ = X.shape[1]
 
         # encode labels as 0..n_classes-1 for bincount
-        label_to_idx = {c: i for i, c in enumerate(self.classes_)}
-        y_enc = np.array([label_to_idx[c] for c in y], dtype=int)
+        y_enc = np.searchsorted(self.classes_, y)
 
         self.feature_importances_ = np.zeros(self.n_features_)
         rng = np.random.default_rng(self.random_state)
 
         self.root_ = self._build(X, y_enc, depth=0, rng=rng)
 
-        # normalise importances
         total = self.feature_importances_.sum()
         if total > 0:
             self.feature_importances_ /= total
@@ -230,17 +189,17 @@ class DecisionTree:
         return self
 
     def _predict_one(self, x, node):
-        if node.value is not None:
-            return node.value
-        if x[node.feature] <= node.threshold:
-            return self._predict_one(x, node.left)
-        return self._predict_one(x, node.right)
+        while node.value is None:
+            if x[node.feature] <= node.threshold:
+                node = node.left
+            else:
+                node = node.right
+        return node.value
 
     def predict(self, X):
         X = np.array(X, dtype=float)
-        if self.root_ is None:
+        if getattr(self, 'root_', None) is None:
             raise RuntimeError("Call fit() before predict().")
-        # _predict_one already returns actual class labels (set by _leaf_value)
         return np.array([self._predict_one(x, self.root_) for x in X])
 
     def score(self, X, y):
