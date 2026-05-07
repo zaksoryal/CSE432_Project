@@ -1,7 +1,10 @@
-# classification metrics: supports binary and multi-class
-# averaging options: 'macro' (equal weight per class) or 'weighted' (by class size)
+import copy
 
 import numpy as np
+
+
+def _resolve_labels(y_true, y_pred):
+    return np.sort(np.unique(np.concatenate([y_true, y_pred])))
 
 
 def accuracy_score(y_true, y_pred):
@@ -11,86 +14,69 @@ def accuracy_score(y_true, y_pred):
 
 
 def confusion_matrix(y_true, y_pred, labels=None):
-    # C[i, j] = number of samples with true label i predicted as j
     y_true = np.array(y_true)
     y_pred = np.array(y_pred)
     if labels is None:
-        labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
+        labels = _resolve_labels(y_true, y_pred)
     labels = np.array(labels)
     n = len(labels)
-    label_to_idx = {lbl: i for i, lbl in enumerate(labels)}
-    cm = np.zeros((n, n), dtype=int)
-    for t, p in zip(y_true, y_pred):
-        if t in label_to_idx and p in label_to_idx:
-            cm[label_to_idx[t], label_to_idx[p]] += 1
+    t_idx = np.searchsorted(labels, y_true)
+    p_idx = np.searchsorted(labels, y_pred)
+    t_safe = np.clip(t_idx, 0, n - 1)
+    p_safe = np.clip(p_idx, 0, n - 1)
+    valid = (labels[t_safe] == y_true) & (labels[p_safe] == y_pred)
+    flat = np.ravel_multi_index((t_safe[valid], p_safe[valid]), (n, n))
+    cm = np.bincount(flat, minlength=n * n).reshape(n, n)
     return cm, labels
 
 
 def _per_class_precision_recall_f1(y_true, y_pred, labels):
-    # helper that crunches precision, recall, f1, and support per class
     cm, _ = confusion_matrix(y_true, y_pred, labels=labels)
-    n = len(labels)
-    precision = np.zeros(n)
-    recall = np.zeros(n)
-    f1 = np.zeros(n)
-    support = cm.sum(axis=1)  # how many true samples per class
-    for i in range(n):
-        tp = cm[i, i]
-        fp = cm[:, i].sum() - tp  # predicted as i but actually something else
-        fn = cm[i, :].sum() - tp  # actually i but predicted as something else
-        precision[i] = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-        recall[i]    = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-        denom = precision[i] + recall[i]
-        f1[i] = 2 * precision[i] * recall[i] / denom if denom > 0 else 0.0
+    tp = np.diag(cm)
+    fp = cm.sum(axis=0) - tp
+    support = cm.sum(axis=1)
+    precision = np.where(tp + fp > 0, tp / (tp + fp), 0.0)
+    recall = np.where(support > 0, tp / support, 0.0)
+    denom = precision + recall
+    f1 = np.where(denom > 0, 2 * precision * recall / denom, 0.0)
     return precision, recall, f1, support
 
 
+def _aggregate(values, support, average):
+    if average == "per_class":
+        return values
+    if average == "weighted":
+        return np.average(values, weights=support)
+    return values.mean()
+
+
 def precision_score(y_true, y_pred, average="macro", labels=None):
-    # average: 'macro' = unweighted mean, 'weighted' = weighted by support, 'per_class' = array
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     if labels is None:
-        labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
+        labels = _resolve_labels(y_true, y_pred)
     prec, _, _, support = _per_class_precision_recall_f1(y_true, y_pred, labels)
-    if average == "per_class":
-        return prec
-    elif average == "weighted":
-        return np.average(prec, weights=support)
-    else:  # macro
-        return prec.mean()
+    return _aggregate(prec, support, average)
 
 
 def recall_score(y_true, y_pred, average="macro", labels=None):
-    # same averaging options as precision_score
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     if labels is None:
-        labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
+        labels = _resolve_labels(y_true, y_pred)
     _, rec, _, support = _per_class_precision_recall_f1(y_true, y_pred, labels)
-    if average == "per_class":
-        return rec
-    elif average == "weighted":
-        return np.average(rec, weights=support)
-    else:
-        return rec.mean()
+    return _aggregate(rec, support, average)
 
 
 def f1_score(y_true, y_pred, average="macro", labels=None):
-    # same averaging options as precision_score
     y_true, y_pred = np.array(y_true), np.array(y_pred)
     if labels is None:
-        labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
+        labels = _resolve_labels(y_true, y_pred)
     _, _, f1, support = _per_class_precision_recall_f1(y_true, y_pred, labels)
-    if average == "per_class":
-        return f1
-    elif average == "weighted":
-        return np.average(f1, weights=support)
-    else:
-        return f1.mean()
+    return _aggregate(f1, support, average)
 
 
 def classification_report(y_true, y_pred, target_names=None):
-    # prints a sklearn-style report with per-class and averaged metrics
     y_true, y_pred = np.array(y_true), np.array(y_pred)
-    labels = np.sort(np.unique(np.concatenate([y_true, y_pred])))
+    labels = _resolve_labels(y_true, y_pred)
     prec, rec, f1, support = _per_class_precision_recall_f1(y_true, y_pred, labels)
 
     if target_names is None:
@@ -99,15 +85,11 @@ def classification_report(y_true, y_pred, target_names=None):
     header = f"{'':>15s}  {'precision':>9s}  {'recall':>9s}  {'f1-score':>9s}  {'support':>9s}\n\n"
     rows = ""
     for i, name in enumerate(target_names):
-        rows += (
-            f"{name:>15s}  {prec[i]:>9.4f}  {rec[i]:>9.4f}  {f1[i]:>9.4f}  {support[i]:>9d}\n"
-        )
+        rows += f"{name:>15s}  {prec[i]:>9.4f}  {rec[i]:>9.4f}  {f1[i]:>9.4f}  {support[i]:>9d}\n"
 
     n_total = support.sum()
     acc = accuracy_score(y_true, y_pred)
-    macro_p = prec.mean()
-    macro_r = rec.mean()
-    macro_f = f1.mean()
+    macro_p, macro_r, macro_f = prec.mean(), rec.mean(), f1.mean()
     weighted_p = np.average(prec, weights=support)
     weighted_r = np.average(rec, weights=support)
     weighted_f = np.average(f1, weights=support)
@@ -120,34 +102,25 @@ def classification_report(y_true, y_pred, target_names=None):
 
 
 def k_fold_cv(model, X, y, k=5, random_state=None, stratify=True):
-    # k-fold cross-validation, stratified by default to keep class proportions per fold
-    import copy
-
     X = np.array(X, dtype=float)
     y = np.array(y)
-    n = len(y)
     rng = np.random.default_rng(random_state)
 
     if stratify:
-        # distribute each class evenly across folds
-        classes = np.unique(y)
         fold_indices = [[] for _ in range(k)]
-        for cls in classes:
-            cls_idx = np.where(y == cls)[0]
-            cls_idx = rng.permutation(cls_idx)
+        for cls in np.unique(y):
+            cls_idx = rng.permutation(np.where(y == cls)[0])
             for fold_i, chunk in enumerate(np.array_split(cls_idx, k)):
                 fold_indices[fold_i].extend(chunk.tolist())
         fold_indices = [np.array(fi) for fi in fold_indices]
     else:
-        all_idx = rng.permutation(n)
-        fold_indices = [chunk for chunk in np.array_split(all_idx, k)]
+        fold_indices = list(np.array_split(rng.permutation(len(y)), k))
 
     scores = {"accuracy": [], "precision": [], "recall": [], "f1": []}
 
     for fold_i in range(k):
         test_idx = fold_indices[fold_i]
         train_idx = np.concatenate([fold_indices[j] for j in range(k) if j != fold_i])
-
         X_tr, X_te = X[train_idx], X[test_idx]
         y_tr, y_te = y[train_idx], y[test_idx]
 
