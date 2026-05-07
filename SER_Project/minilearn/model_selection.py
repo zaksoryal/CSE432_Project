@@ -1,70 +1,44 @@
-# model selection utilities: grid search cross-validation
-#
-# grid_search_cv exhaustively evaluates every parameter combination in param_grid
-# using stratified k-fold CV, scoring on accuracy.  Returns ranked results and the
-# best parameter dict so the caller can retrain a final model.
-
 import itertools
+
 import numpy as np
+
 from .metrics.classification import k_fold_cv
 
 
+def _ms(arr):
+    return float(np.mean(arr)), float(np.std(arr))
+
+
 def grid_search_cv(model_class, param_grid, X, y, k=5, random_state=None, fixed_params=None):
-    """
-    Exhaustive grid search using k-fold CV.
-
-    Parameters
-    ----------
-    model_class : class
-        Model class with fit(X, y) / predict(X) interface.
-    param_grid : dict
-        {param_name: [value1, value2, ...]}
-    fixed_params : dict, optional
-        Parameters always passed to the constructor (not varied).
-
-    Returns
-    -------
-    results : list of dicts
-        Each entry has keys: params, mean_accuracy, std_accuracy,
-        mean_f1, std_f1, mean_precision, std_precision,
-        mean_recall, std_recall, fold_accuracy.
-        Sorted best-first by mean_accuracy.
-    best_params : dict
-    best_score : float
-    """
+    """Exhaustive grid search with stratified k-fold CV, scored on accuracy.
+    Returns (results_sorted_by_accuracy, best_params, best_score)."""
     if fixed_params is None:
         fixed_params = {}
 
-    keys = list(param_grid.keys())
-    values = list(param_grid.values())
-
+    keys = param_grid.keys()
     results = []
-    best_score = -np.inf
-    best_params = None
 
-    for combo in itertools.product(*values):
+    for combo in itertools.product(*param_grid.values()):
         params = dict(zip(keys, combo))
-        all_params = {**fixed_params, **params}
-        model = model_class(**all_params)
-        cv = k_fold_cv(model, X, y, k=k, random_state=random_state, stratify=True)
-
-        mean_acc = float(np.mean(cv['accuracy']))
+        cv = k_fold_cv(model_class(**{**fixed_params, **params}), X, y,
+                       k=k, random_state=random_state, stratify=True)
+        acc = cv['accuracy']
+        m_acc, s_acc = _ms(acc)
+        m_f1,  s_f1  = _ms(cv['f1'])
+        m_p,   s_p   = _ms(cv['precision'])
+        m_r,   s_r   = _ms(cv['recall'])
         results.append({
-            'params':            params,
-            'mean_accuracy':     mean_acc,
-            'std_accuracy':      float(np.std(cv['accuracy'])),
-            'mean_f1':           float(np.mean(cv['f1'])),
-            'std_f1':            float(np.std(cv['f1'])),
-            'mean_precision':    float(np.mean(cv['precision'])),
-            'std_precision':     float(np.std(cv['precision'])),
-            'mean_recall':       float(np.mean(cv['recall'])),
-            'std_recall':        float(np.std(cv['recall'])),
-            'fold_accuracy':     cv['accuracy'],
+            'params':         params,
+            'mean_accuracy':  m_acc,
+            'std_accuracy':   s_acc,
+            'mean_f1':        m_f1,
+            'std_f1':         s_f1,
+            'mean_precision': m_p,
+            'std_precision':  s_p,
+            'mean_recall':    m_r,
+            'std_recall':     s_r,
+            'fold_accuracy':  acc,
         })
 
-        if mean_acc > best_score:
-            best_score = mean_acc
-            best_params = params
-
     results.sort(key=lambda r: r['mean_accuracy'], reverse=True)
-    return results, best_params, best_score
+    return results, results[0]['params'], results[0]['mean_accuracy']

@@ -1,13 +1,8 @@
-# train_test_split - same signature as sklearn's version:
-#   X_train, X_test, y_train, y_test = train_test_split(X, y,
-#                                                        test_size=0.2,
-#                                                        random_state=42,
-#                                                        stratify=y)
-
 import numpy as np
 
 
 def train_test_split(*arrays, test_size=0.2, random_state=None, stratify=None):
+    """Split arrays into train/test subsets. Matches sklearn's signature."""
     if not arrays:
         raise ValueError("At least one array is required.")
 
@@ -16,16 +11,15 @@ def train_test_split(*arrays, test_size=0.2, random_state=None, stratify=None):
         if len(arr) != n_samples:
             raise ValueError("All arrays must have the same number of samples.")
 
+    arrays = [np.array(arr) for arr in arrays]
     rng = np.random.default_rng(random_state)
 
     if stratify is not None:
-        # sample each class proportionally so the split doesn't skew class distribution
+        # preserves class proportions across the split
         labels = np.array(stratify)
-        classes = np.unique(labels)
         train_idx, test_idx = [], []
-        for cls in classes:
-            cls_idx = np.where(labels == cls)[0]
-            rng.shuffle(cls_idx)
+        for cls in np.unique(labels):
+            cls_idx = rng.permutation(np.where(labels == cls)[0])
             n_test = max(1, int(np.ceil(len(cls_idx) * test_size)))
             test_idx.append(cls_idx[:n_test])
             train_idx.append(cls_idx[n_test:])
@@ -37,9 +31,4 @@ def train_test_split(*arrays, test_size=0.2, random_state=None, stratify=None):
         test_idx = indices[:n_test]
         train_idx = indices[n_test:]
 
-    result = []
-    for arr in arrays:
-        arr = np.array(arr)
-        result.append(arr[train_idx])
-        result.append(arr[test_idx])
-    return result
+    return [part for arr in arrays for part in (arr[train_idx], arr[test_idx])]
