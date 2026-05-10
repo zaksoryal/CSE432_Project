@@ -1,19 +1,7 @@
-# principal component analysis via eigendecomposition of the covariance matrix
-#
-# fit: centre the data, compute the covariance matrix, eigdecompose, sort
-# transform: project centred data onto the top-n_components eigenvectors
-# inverse_transform: reconstruct in original feature space (lossy)
-
 import numpy as np
 
 
 class PCA:
-    # after fitting:
-    #   components_           - (n_components, n_features) top eigenvectors (rows)
-    #   explained_variance_   - eigenvalue for each component
-    #   explained_variance_ratio_ - fraction of total variance each component captures
-    #   mean_                 - per-feature mean used to centre the data
-
     def __init__(self, n_components=None):
         # n_components=None keeps all components
         self.n_components = n_components

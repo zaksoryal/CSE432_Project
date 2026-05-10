@@ -37,7 +37,7 @@ class ANN:
 
     @staticmethod
     def _softmax(z):
-        # subtract row-wise max for numerical stability (log-sum-exp trick)
+        # subtract row-wise max for numerical stability
         z_shifted = z - z.max(axis=1, keepdims=True)
         exp_z = np.exp(z_shifted)
         return exp_z / exp_z.sum(axis=1, keepdims=True)

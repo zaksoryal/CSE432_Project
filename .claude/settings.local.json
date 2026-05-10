@@ -14,7 +14,8 @@
       "Bash(python -c ' *)",
       "Bash(python fix_nb.py)",
       "Bash(del fix_nb.py)",
-      "Bash(Remove-Item \"c:\\\\Users\\\\zacha\\\\OneDrive\\\\Documents\\\\miami\\\\cse432\\\\Project_CSE432-532\\\\fix_nb.py\")"
+      "Bash(Remove-Item \"c:\\\\Users\\\\zacha\\\\OneDrive\\\\Documents\\\\miami\\\\cse432\\\\Project_CSE432-532\\\\fix_nb.py\")",
+      "Bash(git log *)"
     ]
   }
 }

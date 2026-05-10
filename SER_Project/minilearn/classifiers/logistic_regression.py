@@ -81,7 +81,7 @@ class LogisticRegression:
         return self
 
     def predict_proba(self, X):
-        # OvR sigmoid scores — rows do not sum to 1
+        # OvR sigmoid scores - rows do not sum to 1
         if getattr(self, 'coef_', None) is None:
             raise RuntimeError("Call fit() before predict_proba().")
         X = np.array(X, dtype=float)
