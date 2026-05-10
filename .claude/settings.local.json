@@ -11,7 +11,10 @@
       "Bash(.venv/Scripts/pip install nbconvert -q)",
       "Bash(.venv/Scripts/python -m nbconvert --to notebook --execute --inplace \"SER_Project/notebooks/week6_regression.ipynb\" --ExecutePreprocessor.timeout=180)",
       "Bash(.venv/Scripts/python -c ' *)",
-      "Bash(python -c ' *)"
+      "Bash(python -c ' *)",
+      "Bash(python fix_nb.py)",
+      "Bash(del fix_nb.py)",
+      "Bash(Remove-Item \"c:\\\\Users\\\\zacha\\\\OneDrive\\\\Documents\\\\miami\\\\cse432\\\\Project_CSE432-532\\\\fix_nb.py\")"
     ]
   }
 }
